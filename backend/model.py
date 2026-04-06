@@ -82,8 +82,8 @@ def process_image(image_bytes):
                 # Class 1: Traversable -> Green channel (Index 1 in BGR)
                 colored_map[:, :, 1] = (probs[1] * 255).astype(np.uint8)
                 # Class 2: Obstacle/Crater -> Red channel (Index 2 in BGR)
-                # Boost visibility of small rocks by enhancing their intensity
-                colored_map[:, :, 2] = np.clip(probs[2] * 2.5 * 255, 0, 255).astype(np.uint8)
+                # Boost visibility of small rocks by significantly enhancing their intensity
+                colored_map[:, :, 2] = np.clip(probs[2] * 8.0 * 255, 0, 255).astype(np.uint8)
                 
                 out_img = colored_map
                 
