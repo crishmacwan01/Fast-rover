@@ -7,10 +7,11 @@ function Pathfinding() {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [startPoint, setStartPoint] = useState<[number, number] | null>(null);
   const [endPoint, setEndPoint] = useState<[number, number] | null>(null);
-  const [path, setPath] = useState<[number, number][]>([]);
+  const [pathAstar, setPathAstar] = useState<[number, number][]>([]);
+  const [pathDijkstra, setPathDijkstra] = useState<[number, number][]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isProcessingUpload, setIsProcessingUpload] = useState(false);
-  const [result, setResult] = useState<{algo: string, explanation: string, cost: number} | null>(null);
+  const [result, setResult] = useState<{algo: string, explanation: string, costA?: number, costD?: number} | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -26,7 +27,8 @@ function Pathfinding() {
     setIsProcessingUpload(true);
     setStartPoint(null);
     setEndPoint(null);
-    setPath([]);
+    setPathAstar([]);
+    setPathDijkstra([]);
     setResult(null);
     setErrorMsg("Generating heat-map layout..."); // temporary status
     
@@ -82,33 +84,37 @@ function Pathfinding() {
     // Draw base image
     ctx.drawImage(imageRef.current, 0, 0);
 
-    // Draw Path
-    if (path.length > 0) {
+    // Helper to draw a path
+    const drawPath = (nodes: [number, number][], color: string, widthMultiplier = 1) => {
+      if (nodes.length === 0) return;
       ctx.beginPath();
-      // Path nodes are in [y, x] for the 100x100 grid. Mapping back to canvas coords:
       const scaleX = canvas.width / GRID_SIZE;
       const scaleY = canvas.height / GRID_SIZE;
       
-      const first = path[0];
+      const first = nodes[0];
       ctx.moveTo((first[1] + 0.5) * scaleX, (first[0] + 0.5) * scaleY);
       
-      for (let i = 1; i < path.length; i++) {
-        const point = path[i];
+      for (let i = 1; i < nodes.length; i++) {
+        const point = nodes[i];
         ctx.lineTo((point[1] + 0.5) * scaleX, (point[0] + 0.5) * scaleY);
       }
-      ctx.strokeStyle = '#3b82f6'; // Blue-500
-      ctx.lineWidth = Math.max(2, canvas.width / 150);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(2, canvas.width / 150) * widthMultiplier;
+      ctx.setLineDash([]);
       ctx.stroke();
 
-      // Optional: Draw a "Rover" on the path briefly or at the end
-      const last = path[path.length - 1];
+      // Draw end marker
+      const last = nodes[nodes.length - 1];
       ctx.beginPath();
-      ctx.arc((last[1] + 0.5) * scaleX, (last[0] + 0.5) * scaleY, canvas.width / 100, 0, Math.PI * 2);
-      ctx.fillStyle = "white";
+      ctx.arc((last[1] + 0.5) * scaleX, (last[0] + 0.5) * scaleY, canvas.width / 120, 0, Math.PI * 2);
+      ctx.fillStyle = color;
       ctx.fill();
-      ctx.strokeStyle = "black";
-      ctx.stroke();
-    }
+    };
+
+    // Draw Dijkstra in Amber (drawn first so A* blue overlaps if identical)
+    drawPath(pathDijkstra, '#f59e0b', 0.8); // Amber-500
+    // Draw A* in Blue
+    drawPath(pathAstar, '#3b82f6', 1); // Blue-500
 
     // Draw Start Point
     if (startPoint) {
@@ -137,7 +143,7 @@ function Pathfinding() {
   // Re-draw canvas whenever these state properties change
   useEffect(() => {
     drawCanvas();
-  }, [startPoint, endPoint, path]);
+  }, [startPoint, endPoint, pathAstar, pathDijkstra]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -158,7 +164,8 @@ function Pathfinding() {
       // If both are set, clear down and start over
       setStartPoint([x, y]);
       setEndPoint(null);
-      setPath([]);
+      setPathAstar([]);
+      setPathDijkstra([]);
       setResult(null);
       setErrorMsg(null);
     }
@@ -214,7 +221,8 @@ function Pathfinding() {
     setIsProcessing(true);
     setErrorMsg(null);
     setResult(null);
-    setPath([]);
+    setPathAstar([]);
+    setPathDijkstra([]);
 
     try {
       const grid = extractGrid();
@@ -236,12 +244,23 @@ function Pathfinding() {
       if (res.data.error) {
         setErrorMsg(res.data.error);
       } else {
-        setPath(res.data.path);
-        setResult({
-          algo: res.data.algorithm,
-          explanation: res.data.explanation,
-          cost: res.data.cost
-        });
+        if (algorithm === 'astar') {
+          setPathAstar(res.data.path);
+          setResult({ algo: "A*", explanation: res.data.explanation, costA: res.data.cost });
+        } else if (algorithm === 'dijkstra') {
+          setPathDijkstra(res.data.path);
+          setResult({ algo: "Dijkstra", explanation: res.data.explanation, costD: res.data.cost });
+        } else {
+          // Both
+          setPathAstar(res.data.path_astar);
+          setPathDijkstra(res.data.path_dijkstra);
+          setResult({ 
+            algo: "Parallel Comparison", 
+            explanation: res.data.explanation,
+            costA: res.data.cost_astar,
+            costD: res.data.cost_dijkstra
+          });
+        }
       }
 
     } catch (err) {
@@ -328,7 +347,8 @@ function Pathfinding() {
                 onClick={() => {
                   setStartPoint(null);
                   setEndPoint(null);
-                  setPath([]);
+                  setPathAstar([]);
+                  setPathDijkstra([]);
                   setResult(null);
                   setErrorMsg(null);
                 }}
@@ -345,14 +365,39 @@ function Pathfinding() {
             )}
             
             {result && (
-              <div className="p-4 bg-emerald-900/20 border border-emerald-500/30 rounded-lg space-y-2 animate-in slide-in-from-bottom-4 fade-in duration-500">
-                <h4 className="text-emerald-400 font-semibold text-sm">Path Found!</h4>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  {result.explanation}
+              <div className="p-4 bg-slate-900/40 border border-slate-700/50 rounded-lg space-y-3 animate-in slide-in-from-bottom-4 fade-in duration-500">
+                <h4 className="text-violet-400 font-semibold text-sm flex items-center gap-2">
+                  <Route className="w-4 h-4" />
+                  {result.algo}
+                </h4>
+                <p className="text-xs text-slate-300 leading-relaxed italic">
+                  "{result.explanation}"
                 </p>
-                <div className="pt-2 flex justify-between text-xs text-slate-400 border-t border-slate-700/50 mt-2">
-                  <span>Cost Score:</span>
-                  <span className="font-mono text-emerald-300">{result.cost.toFixed(2)}</span>
+                
+                <div className="pt-2 space-y-2 border-t border-slate-700/50 mt-2">
+                  {result.costA && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-blue-400 flex items-center gap-1">
+                        <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                        A* Cost:
+                      </span>
+                      <span className="font-mono text-blue-300">{result.costA.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {result.costD && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-amber-500 flex items-center gap-1">
+                        <div className="w-2 h-2 rounded-full bg-amber-500"></div>
+                        Dijkstra Cost:
+                      </span>
+                      <span className="font-mono text-amber-300">{result.costD.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {result.costA && result.costD && (
+                    <div className="pt-2 text-[10px] text-slate-500 text-center uppercase tracking-tighter">
+                      {result.costA < result.costD ? "A* is more efficient" : "Dijkstra is more efficient"}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

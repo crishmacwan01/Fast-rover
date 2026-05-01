@@ -44,14 +44,13 @@ def process_image(image_bytes):
 
     if model is not None:
         try:
-            # Calculate dynamic dimensions, preserving aspect ratio up to 1536x1536
-            # Dimensions must be multiples of 32 for U-Net
+            # Calculate dynamic dimensions strictly preserving aspect ratio up to 1536x1536
             MAX_DIM = 1536
             H, W = img.shape[:2]
             scale = min(1.0, MAX_DIM / max(H, W))
             
-            new_H = max(32, int(round(H * scale / 32.0)) * 32)
-            new_W = max(32, int(round(W * scale / 32.0)) * 32)
+            new_H = max(32, int(H * scale))
+            new_W = max(32, int(W * scale))
             
             interp = cv2.INTER_AREA if scale < 1.0 else cv2.INTER_CUBIC
             resized = cv2.resize(img, (new_W, new_H), interpolation=interp)
@@ -59,6 +58,16 @@ def process_image(image_bytes):
             # Send tensor strictly into matching device
             input_tensor = torch.from_numpy(resized).permute(2, 0, 1).float().unsqueeze(0) / 255.0
             input_tensor = input_tensor.to(device)
+            
+            # Apply reflection padding to round up to the nearest multiple of 32
+            # This mathematically eliminates U-Net boundary artifacts at the bottom/edges
+            import torch.nn.functional as F
+            pad_h = (32 - (new_H % 32)) % 32
+            pad_w = (32 - (new_W % 32)) % 32
+            
+            if pad_h > 0 or pad_w > 0:
+                # pad format is (left, right, top, bottom)
+                input_tensor = F.pad(input_tensor, (0, pad_w, 0, pad_h), mode='reflect')
             
             with torch.no_grad():
                 # Automatic mixed precision for CUDA (float16). 
@@ -71,6 +80,10 @@ def process_image(image_bytes):
             
             # Squeeze batch dimension, keeping shape [Channels, H, W]
             output = output.squeeze(0)
+            
+            # Crop the padding off to restore exact aspect ratio
+            if pad_h > 0 or pad_w > 0:
+                output = output[:, :new_H, :new_W]
             
             if output.shape[0] == 3:
                 # Apply Softmax natively directly onto the PyTorch tensor (GPU C++ accelerated backend)

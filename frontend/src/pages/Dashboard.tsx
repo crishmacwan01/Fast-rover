@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Rocket, Sparkles, Map, ChevronRight, Activity } from 'lucide-react';
 import axios from 'axios';
+import Moon3D from '../components/dashboard/Moon3D';
 
 interface MissionLog {
   _id: string;
@@ -18,6 +19,25 @@ interface MissionLog {
 const Dashboard = () => {
   const [missions, setMissions] = useState<MissionLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [scrollY, setScrollY] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = (e: Event) => {
+      const target = e.target as HTMLElement;
+      setScrollY(target.scrollTop);
+    };
+
+    const mainElement = document.querySelector('main');
+    if (mainElement) {
+      mainElement.addEventListener('scroll', handleScroll);
+    }
+    
+    return () => {
+      if (mainElement) {
+        mainElement.removeEventListener('scroll', handleScroll);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const fetchMissions = async () => {
@@ -36,6 +56,8 @@ const Dashboard = () => {
   return (
     <div className="min-h-full flex flex-col justify-center max-w-6xl mx-auto py-12 pb-24 animate-in fade-in slide-in-from-bottom-8 duration-700">
       
+      <Moon3D scrollY={scrollY} />
+
       {/* Background Decorators */}
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/15 rounded-full blur-[140px] -z-10 pointer-events-none"></div>
       <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-500/15 rounded-full blur-[140px] -z-10 pointer-events-none"></div>

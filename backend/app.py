@@ -50,11 +50,21 @@ def compute_path(req: PathfindRequest, background_tasks: BackgroundTasks):
     if req.algorithm == "astar":
         path = astar(grid_np, req.start, req.end)
         score, hc = evaluate_path(grid_np, path)
-        algo = "A*"
+        return {
+            "path": path,
+            "cost": score,
+            "algorithm": "A*",
+            "explanation": f"A* computed. Path traverses {len(path)} waypoints with {hc} high-friction cells."
+        }
     elif req.algorithm == "dijkstra":
         path = dijkstra(grid_np, req.start, req.end)
         score, hc = evaluate_path(grid_np, path)
-        algo = "Dijkstra"
+        return {
+            "path": path,
+            "cost": score,
+            "algorithm": "Dijkstra",
+            "explanation": f"Dijkstra computed. Path traverses {len(path)} waypoints with {hc} high-friction cells."
+        }
     else:
         # Run both in parallel
         with concurrent.futures.ThreadPoolExecutor() as executor:
@@ -66,40 +76,14 @@ def compute_path(req: PathfindRequest, background_tasks: BackgroundTasks):
         score_a, hc_a = evaluate_path(grid_np, path_a)
         score_d, hc_d = evaluate_path(grid_np, path_d)
         
-        if score_a <= score_d and path_a:
-            path, score, hc, algo = path_a, score_a, hc_a, "A*"
-        elif path_d:
-            path, score, hc, algo = path_d, score_d, hc_d, "Dijkstra"
-        else:
-            path, score, hc, algo = [], 0, 0, "None"
-            
-    if not path:
-        return {"error": "No valid path found from start to end. Obstacles may be blocking the route."}
-        
-    explanation = f"Selected {algo} algorithm. The path traverses {len(path)} waypoints, crossing {hc} higher-friction surface cells."
-    
-    mission_log = {
-        "timestamp": datetime.now(timezone.utc),
-        "start_point": req.start,
-        "end_point": req.end,
-        "algorithm": algo,
-        "nodes_traversed": len(path),
-        "high_cost_cells": hc,
-        "cost_score": score,
-        "explanation": explanation
-    }
-    
-    async def save_mission(doc):
-        await app.mongodb.missions.insert_one(doc)
-        
-    background_tasks.add_task(save_mission, mission_log)
-    
-    return {
-        "path": path,
-        "cost": score,
-        "algorithm": algo,
-        "explanation": explanation
-    }
+        return {
+            "path_astar": path_a,
+            "path_dijkstra": path_d,
+            "cost_astar": score_a,
+            "cost_dijkstra": score_d,
+            "algorithm": "Parallel",
+            "explanation": f"Comparison: A* (cost {score_a:.1f}) vs Dijkstra (cost {score_d:.1f})."
+        }
 
 @app.get("/api/missions")
 async def get_missions():

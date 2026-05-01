@@ -1,0 +1,74 @@
+# SGP-6: Lunar Surface Rover Path Optimization System
+
+## 1. Introduction
+
+### Background of the Project
+As the global space industry enters the "New Space Race" with initiatives like NASA's Artemis program and commercial lunar exploration, the need for autonomous surface navigation has never been higher. Lunar rovers face some of the most challenging conditions in the solar system, including extreme temperature fluctuations, abrasive regolith, and unstructured terrain filled with hazardous craters and boulders. Traditional manual control from Earth is hindered by a 2.5-second round-trip light-time latency, making real-time obstacle avoidance impossible without local autonomy.
+
+### Problem Definition
+Navigating the lunar surface involves high stakes. A single navigation error—such as driving into a crater or getting stuck in soft regolith—can end a multi-million-dollar mission. Current challenges include:
+- **Hazard Detection**: Distinguishing between safe passage zones and dangerous obstacles in monochromatic, high-contrast lunar lighting.
+- **Path Optimization**: Finding the shortest, most energy-efficient route while avoiding high-friction areas.
+- **Real-time Visualization**: Providing mission controllers with actionable, high-level data from raw satellite or rover imagery.
+
+### Motivation for the Project
+The motivation for SGP-6 is to bridge the gap between complex machine learning models and mission control operators. By combining a deep-learning segmentation model (U-Net) with classic pathfinding algorithms (A* and Dijkstra), we provide a system that not only identifies hazards but also computes the safest path in seconds. The project aims to democratize access to sophisticated lunar navigation tools through a modern, web-based dashboard.
+
+### Objectives and Scope
+- **Objective 1**: Implement a **U-Net** semantic segmentation model capable of identifying traversable terrain and obstacles from images.
+- **Objective 2**: Develop a dual-pathfinding engine to compare **A*** and **Dijkstra** algorithms for efficiency and optimality.
+- **Objective 3**: Create an immersive **Mission Control Dashboard** using modern web technologies for real-time interaction.
+- **Scope**: The project covers image-based terrain analysis, global path planning on a 2D grid extracted from 3D-aware segmentation, and asynchronous mission logging for historical analysis.
+
+---
+
+## 2. Literature Review
+
+### Research and Existing Solutions
+The domain of autonomous rover navigation is a well-studied field with two primary pillars:
+1. **Computer Vision**: Early rovers used simple edge detection. Modern research shifted toward Convolutional Neural Networks (CNNs). The **U-Net** architecture, originally designed for medical image segmentation, has proven exceptionally robust for satellite and planetary imagery due to its ability to capture fine details through skip connections.
+2. **Pathfinding**: **Dijkstra’s Algorithm** (1956) remains the gold standard for guaranteed shortest paths. **A*** (1968) introduced heuristics to significantly speed up the search process. Recent research in "Lunar Path Planning" often focuses on variants that account for solar illumination and rover tilt constraints.
+
+### Comparative Analysis of Existing Platforms
+- **NASA's OpenRovers**: Highly complex and integrated with ROS (Robot Operating System), making it difficult for high-level monitoring without deep engineering knowledge.
+- **Simple Map Apps**: Often lack the ML capability to process *unlabeled* imagery, requiring pre-made digital elevation models (DEMs).
+- **SGP-6 Difference**: Our platform integrates the *entire pipeline*—from raw image to ML segmentation to path comparison—into a single web-based interface that requires zero setup for the user.
+
+### Project Differentiation
+SGP-6 builds upon existing work by introducing **Parallel Algorithm Comparison**. Most systems use one algorithm; SGP-6 runs both A* and Dijkstra simultaneously in the background to provide the operator with a cost-benefit analysis of the paths. Furthermore, it leverages **Mixed Precision Inference** for high-speed image processing, ensuring the dashboard remains responsive even on consumer hardware.
+
+---
+
+## 3. System Analysis
+
+### Functional Requirements
+- **FR1: Image Upload**: The system must accept standard image formats (JPG/PNG) of lunar terrain.
+- **FR2: Terrain Segmentation**: The system must generate a semantic heatmap using U-Net (Green = traversable, Red = hazard).
+- **FR3: Interactive Destination**: Users must be able to click on the map to set start and end coordinates.
+- **FR4: Path Generation**: The system must compute paths using A*, Dijkstra, or both concurrently.
+- **FR5: Mission Logging**: Every successful pathfinding run must be saved to a database for future review.
+
+### Non-Functional Requirements
+- **NFR1: Performance**: ML inference must complete in under 500ms on a modern GPU.
+- **NFR2: Scalability**: The backend must handle multiple concurrent pathfinding requests using asynchronous processing.
+- **NFR3: Reliability**: The system must gracefully handle model loading errors or missing database connections.
+- **NFR4: Usability**: The interface must use clear visual indicators (badges, tooltips, and high-contrast lines) to avoid operator confusion.
+
+---
+
+## 4. Technology Stack
+
+### Languages, Frameworks, and Tools
+- **Language**: **Python** (Backend) for ML/Algorithms, **TypeScript** (Frontend) for UI stability.
+- **ML Framework**: **PyTorch** and **segmentation-models-pytorch (SMP)** for the ResNet34-based U-Net.
+- **Backend**: **FastAPI** with **Uvicorn** for high-concurrency API performance.
+- **Frontend**: **React 19** with **Vite** for the SPA framework and build speed.
+- **Styling**: **Tailwind CSS** for modern, responsive UI design.
+- **3D Visualization**: **Three.js** (@react-three/fiber) for the immersive lunar globe.
+- **Database**: **MongoDB** with **Motor** for asynchronous data persistence.
+
+### Selection Justification
+- **FastAPI**: Selected over Django/Flask because of its native support for asynchronous programming, which is crucial when running long-running ML processes and DB writes simultaneously.
+- **PyTorch**: Chosen for its dynamic computational graph, which allows us to implement "Dynamic Resizing" logic more efficiently than in TensorFlow.
+- **React + Vite**: Vite provides near-instant HMR (Hot Module Replacement), which accelerated the development of complex canvas-based interactive pages.
+- **MongoDB**: The flexible document-based structure of Mongo was ideal for storing "Mission Logs," where path coordinates can vary greatly in size and structure.
