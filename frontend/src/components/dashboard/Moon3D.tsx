@@ -1,77 +1,72 @@
 import { useRef, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Sphere, useTexture, Stars, Float } from '@react-three/drei';
+import { Sphere, useTexture, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 
 const Moon = ({ scrollY }: { scrollY: number }) => {
-  const meshRef = useRef<THREE.Mesh>(null);
+  const moonGroupRef = useRef<THREE.Group>(null);
+  const moonMeshRef = useRef<THREE.Mesh>(null);
   
-  // High quality moon textures
-  const colorMap = useTexture('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/moon_1024.jpg');
+  const moonTexture = useTexture('https://threejs.org/examples/textures/planets/moon_1024.jpg');
 
-  useFrame((state) => {
-    if (meshRef.current) {
-      // scrollFactor normalized between 0 and 1 (completes over 800px of scroll)
-      const scrollFactor = Math.min(scrollY / 800, 1);
-      
-      // Position: starts low to create a "surface horizon" effect, then centers
-      // y: -10 (horizon) -> 0 (orbital)
-      meshRef.current.position.y = -10.5 + (scrollFactor * 10.5);
-      
-      // Scale: Starts massive (to cover the screen width as an arc) -> shrinks to a sphere
-      // scale: 6.5 -> 1
-      const scale = 7 - (scrollFactor * 6);
-      meshRef.current.scale.set(scale, scale, scale);
+  const radius = 6;
 
-      // Rotation: slow idle + scroll-driven
-      meshRef.current.rotation.y = state.clock.getElapsedTime() * 0.05 + scrollY * 0.001;
-      meshRef.current.rotation.x = -Math.PI / 8 + (scrollFactor * Math.PI / 8);
+  useFrame(() => {
+    if (moonGroupRef.current) {
+      // Scroll parallax logic: completes over 500px of scroll
+      const scrollFactor = Math.min(scrollY / 500, 1);
+      
+      // Position Y from -radius * 0.6 to +radius * 0.3
+      const startY = -radius * 0.6;
+      const endY = radius * 0.3;
+      moonGroupRef.current.position.y = startY + (endY - startY) * scrollFactor;
+    }
+    
+    if (moonMeshRef.current) {
+      moonMeshRef.current.rotation.y += 0.0008;
     }
   });
 
   return (
-    <Float speed={1.2} rotationIntensity={0.1} floatIntensity={0.2}>
-      <Sphere ref={meshRef} args={[1, 64, 64]} position={[0, 0, 0]}>
+    <group ref={moonGroupRef} position={[0, -radius * 0.6, 0]}>
+      {/* Moon Sphere */}
+      <Sphere ref={moonMeshRef} args={[radius, 64, 64]}>
         <meshStandardMaterial 
-          map={colorMap} 
-          roughness={1} 
-          metalness={0.05}
+          map={moonTexture} 
+          bumpMap={moonTexture}
+          bumpScale={0.05}
+          roughness={0.8} 
+          metalness={0.1}
         />
+        {/* Atmosphere Glow */}
+        <Sphere args={[radius * 1.02, 64, 64]}>
+          <meshBasicMaterial 
+            color="#c8d8ff" 
+            transparent={true} 
+            opacity={0.07} 
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </Sphere>
       </Sphere>
-    </Float>
+    </group>
   );
 };
 
 const Moon3D = ({ scrollY }: { scrollY: number }) => {
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none">
-      <Suspense fallback={
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-950">
-          <div className="text-blue-400/30 text-xs font-mono tracking-widest uppercase animate-pulse">
-            Establishing Lunar Link...
-          </div>
-        </div>
-      }>
-        <Canvas camera={{ position: [0, 0, 8], fov: 45 }} dpr={[1, 2]}>
-          <ambientLight intensity={0.5} />
-          <pointLight position={[10, 10, 10]} intensity={3} color="#ffffff" />
-          <spotLight position={[-15, 20, 10]} angle={0.3} penumbra={1} intensity={2} color="#6366f1" />
+    <div className="fixed top-0 right-0 bottom-0 left-72 z-0 pointer-events-none" style={{ backgroundColor: '#050a18' }}>
+      <Canvas camera={{ position: [0, 0, 20], fov: 45 }} dpr={[1, 2]}>
+        <Suspense fallback={null}>
+          <directionalLight position={[-10, 10, 5]} intensity={1.2} color="#ffffff" />
+          <ambientLight intensity={0.05} color="#ffffff" />
           
-          <Stars 
-            radius={100} 
-            depth={50} 
-            count={6000} 
-            factor={4} 
-            saturation={0} 
-            fade 
-            speed={1} 
-          />
-          
+          <Stars radius={400} depth={50} count={2000} factor={4} fade />
           <Moon scrollY={scrollY} />
-        </Canvas>
-      </Suspense>
-      {/* Dynamic Overlay to help the moon blend with content */}
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/10 via-transparent to-slate-950/80 pointer-events-none"></div>
+        </Suspense>
+      </Canvas>
+      {/* Fade overlay for blending content at the bottom */}
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#050a18] pointer-events-none"></div>
     </div>
   );
 };

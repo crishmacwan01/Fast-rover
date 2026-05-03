@@ -189,6 +189,56 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {/* System Architecture Section */}
+      <div className="w-full max-w-5xl mx-auto mt-24 relative z-10 px-4 md:px-0">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="text-3xl font-extrabold text-white flex items-center gap-3">
+            <svg className="w-8 h-8 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+            </svg>
+            System Architecture & Performance
+          </h2>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-700/60 p-6 rounded-2xl shadow-xl hover:bg-slate-800/80 transition-all duration-300">
+            <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4 border border-blue-500/30 shadow-inner">
+              <svg className="w-6 h-6 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+              </svg>
+            </div>
+            <h4 className="text-lg font-bold text-white mb-2">U-Net Segmentation</h4>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              PyTorch-powered deep learning model utilizing a ResNet34 encoder. Dynamically processes large 1536px orbital images into 3-class structural heatmaps under 200ms.
+            </p>
+          </div>
+
+          <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-700/60 p-6 rounded-2xl shadow-xl hover:bg-slate-800/80 transition-all duration-300">
+            <div className="w-12 h-12 bg-indigo-500/20 rounded-xl flex items-center justify-center mb-4 border border-indigo-500/30 shadow-inner">
+              <svg className="w-6 h-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <h4 className="text-lg font-bold text-white mb-2">FastAPI Backend</h4>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              Asynchronous Python backend built for raw speed. Features multi-threading for parallel A* and Dijkstra computations, ensuring zero-block concurrent analysis.
+            </p>
+          </div>
+
+          <div className="bg-slate-900/60 backdrop-blur-xl border border-slate-700/60 p-6 rounded-2xl shadow-xl hover:bg-slate-800/80 transition-all duration-300">
+            <div className="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center mb-4 border border-purple-500/30 shadow-inner">
+              <svg className="w-6 h-6 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+              </svg>
+            </div>
+            <h4 className="text-lg font-bold text-white mb-2">Motor Async Telemetry</h4>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              Non-blocking MongoDB integration via Motor. Stores thousands of historical mission coordinate logs instantly via background processes.
+            </p>
+          </div>
+        </div>
+      </div>
+
     </div>
   );
 };

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lunar Parallax Hero</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #050a18;
+      color: white;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow-x: hidden;
+    }
+    
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 15vh;
+      background: transparent;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: 5rem;
+      margin-bottom: 20px;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+      background: linear-gradient(to right, #ffffff, #c8d8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 1.5rem;
+      max-width: 600px;
+      opacity: 0.9;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    .cards-section {
+      padding: 100px 50px;
+      background: linear-gradient(to bottom, transparent, rgba(5, 10, 24, 1) 20%);
+      min-height: 100vh;
+      display: flex;
+      gap: 30px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      padding: 30px;
+      border-radius: 16px;
+      width: 300px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .card h3 {
+      margin-top: 0;
+      font-size: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Canvas Background -->
+  <div id="canvas-container"></div>
+
+  <!-- Page Content (Foreground) -->
+  <div class="content">
+    <section class="hero">
+      <h1>Project SGP-6</h1>
+      <p>Scroll down to reveal the full moon and experience the anti-gravity float.</p>
+    </section>
+    
+    <section class="cards-section">
+      <div class="card">
+        <h3>A* Pathfinding</h3>
+        <p>Uses a priority queue with a heuristic to find the optimal path efficiently across the lunar surface.</p>
+      </div>
+      <div class="card">
+        <h3>Dijkstra Algorithm</h3>
+        <p>Guarantees the shortest path without heuristics, exploring the cost grid comprehensively.</p>
+      </div>
+      <div class="card">
+        <h3>U-Net Segmentation</h3>
+        <p>Deep learning model processes satellite imagery to identify obstacles and traversable terrain.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- GSAP 3 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <!-- ScrollTrigger Plugin CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+  <script>
+    // Register ScrollTrigger
+    gsap.registerPlugin(ScrollTrigger);
+
+    // 1. Scene Setup
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    // Space background
+    scene.background = new THREE.Color('#050a18');
+
+    // 2. Camera Setup
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.z = 20;
+
+    // 3. Renderer Setup
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    // 4. Lighting
+    // Directional light from upper-left to simulate sun
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    directionalLight.position.set(-10, 10, 5);
+    scene.add(directionalLight);
+
+    // Subtle ambient light
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.05);
+    scene.add(ambientLight);
+
+    // 5. Moon Setup
+    const textureLoader = new THREE.TextureLoader();
+    const moonTexture = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/moon_1024.jpg');
+
+    const radius = 6; // Fits nicely for ~55-60% viewport height
+    const moonGeometry = new THREE.SphereGeometry(radius, 64, 64);
+    const moonMaterial = new THREE.MeshStandardMaterial({
+      map: moonTexture,
+      bumpMap: moonTexture,
+      bumpScale: 0.05,
+      roughness: 0.8,
+      metalness: 0.1
+    });
+    
+    const moon = new THREE.Mesh(moonGeometry, moonMaterial);
+    
+    // Initial State: half-hidden below viewport
+    moon.position.y = -radius * 0.6;
+    scene.add(moon);
+
+    // 6. Atmosphere Glow
+    const atmosphereGeometry = new THREE.SphereGeometry(radius * 1.02, 64, 64);
+    const atmosphereMaterial = new THREE.MeshBasicMaterial({
+      color: 0xc8d8ff,
+      transparent: true,
+      opacity: 0.07,
+      blending: THREE.AdditiveBlending // Enhances the glow effect
+    });
+    const atmosphere = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
+    // Add atmosphere to moon so they move together
+    moon.add(atmosphere);
+
+    // 7. Stars Background
+    const starsGeometry = new THREE.BufferGeometry();
+    const starsCount = 2000;
+    const posArray = new Float32Array(starsCount * 3);
+
+    for (let i = 0; i < starsCount * 3; i += 3) {
+      // Scatter in a sphere of radius 400
+      const r = 400 * Math.cbrt(Math.random());
+      const theta = Math.random() * 2 * Math.PI;
+      const phi = Math.acos(2 * Math.random() - 1);
+      
+      posArray[i] = r * Math.sin(phi) * Math.cos(theta);       // x
+      posArray[i + 1] = r * Math.sin(phi) * Math.sin(theta);   // y
+      posArray[i + 2] = r * Math.cos(phi);                     // z
+    }
+
+    starsGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const starsMaterial = new THREE.PointsMaterial({
+      size: 0.6,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.8
+    });
+    const stars = new THREE.Points(starsGeometry, starsMaterial);
+    scene.add(stars);
+
+    // 8. Scroll Animation (GSAP + ScrollTrigger)
+    gsap.to(moon.position, {
+      y: radius * 0.3, // Rises to +radius * 0.3 (floating above center)
+      ease: "none",
+      scrollTrigger: {
+        trigger: "body",
+        start: "top top",
+        end: "500px top", // Full animation over 500px of scroll
+        scrub: true
+      }
+    });
+
+    // 9. Resize Handling
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 10. Render Loop
+    function animate() {
+      requestAnimationFrame(animate);
+      
+      // Idle slow rotation
+      moon.rotation.y += 0.0008;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
